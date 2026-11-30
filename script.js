@@ -9,27 +9,34 @@ const $ = id => document.getElementById(id);
 const canvas = $('wheelCanvas');
 const ctx = canvas.getContext('2d');
 
+/* ===== HELPERS ===== */
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function shuffleArray(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+}
+
 /* ===== THEME ===== */
-const THEMES = {
-    green:  { bg1:'#0d2818', bg2:'#1a4d2e', bg3:'#2d7a4f', accent:'#4ade80', accent2:'#86efac', accentGlow:'rgba(74,222,128,.35)', card:'rgba(255,255,255,.06)', cardBorder:'rgba(74,222,128,.18)', cardSolid:'#0f2e1c', text:'#e8fdf0', textMuted:'rgba(232,253,240,.55)', primary:'#4ade80', primaryDark:'#16a34a' },
-    purple: { bg1:'#110d2e', bg2:'#1e1260', bg3:'#3d2ca8', accent:'#a78bfa', accent2:'#c4b5fd', accentGlow:'rgba(167,139,250,.35)', card:'rgba(255,255,255,.06)', cardBorder:'rgba(167,139,250,.22)', cardSolid:'#160d3d', text:'#f5f0ff', textMuted:'rgba(245,240,255,.5)', primary:'#a78bfa', primaryDark:'#7c3aed' },
-    dark:   { bg1:'#050505', bg2:'#111', bg3:'#1a1a1a', accent:'#facc15', accent2:'#fde68a', accentGlow:'rgba(250,204,21,.28)', card:'rgba(255,255,255,.04)', cardBorder:'rgba(250,204,21,.18)', cardSolid:'#111', text:'#fafaf9', textMuted:'rgba(250,250,249,.5)', primary:'#facc15', primaryDark:'#ca8a04' }
-};
+const VALID_THEMES = ['green', 'purple', 'dark'];
 
 function setTheme(t) {
-    document.documentElement.setAttribute('data-theme', t);
-    const v = THEMES[t] || THEMES.green;
-    const r = document.documentElement.style;
-    Object.entries({
-        '--bg1':v.bg1,'--bg2':v.bg2,'--bg3':v.bg3,
-        '--accent':v.accent,'--accent2':v.accent2,'--accent-glow':v.accentGlow,
-        '--card':v.card,'--card-border':v.cardBorder,'--card-solid':v.cardSolid,
-        '--text':v.text,'--text-muted':v.textMuted,
-        '--primary':v.primary,'--primary-dark':v.primaryDark
-    }).forEach(([k,val]) => r.setProperty(k, val));
-    localStorage.setItem('lm_theme', t);
+    const theme = VALID_THEMES.includes(t) ? t : 'green';
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('lm_theme', theme);
     document.querySelectorAll('.theme').forEach(el => {
-        el.classList.toggle('active', el.dataset.theme === t);
+        el.classList.toggle('active', el.dataset.theme === theme);
     });
     drawWheel(getPool(), 0);
 }
@@ -141,16 +148,19 @@ function drawWheel(items, rotation) {
 /* ===== POOL ===== */
 function getPool() {
     const used = history.map(h => {
-        const parts = h.split(': ');
-        return parts.length > 1 ? parts[1].trim() : '';
+        const idx = h.indexOf(': ');
+        return idx !== -1 ? h.slice(idx + 2).trim() : '';
     });
     // Trải phẳng lịch sử nếu có quay nhiều kết quả cùng lúc
     const usedItems = used.flatMap(u => u.split(', '));
 
     if (type === 'number') {
         if (mode === 'range') {
-            const mn = parseInt($('min').value) || 1;
-            const mx = parseInt($('max').value) || 50;
+            const rawMin = parseInt($('min').value, 10);
+            const rawMax = parseInt($('max').value, 10);
+            const mn = Number.isNaN(rawMin) ? 1 : rawMin;
+            const mx = Number.isNaN(rawMax) ? 50 : rawMax;
+            if (mn > mx) return [];
             return Array.from({ length: mx - mn + 1 }, (_, i) => mn + i)
                 .filter(n => !usedItems.includes(String(n)));
         }
@@ -164,7 +174,7 @@ function getPool() {
 /* ===== RENDER HISTORY ===== */
 function renderHistory() {
     $('history').innerHTML = history.length
-        ? [...history].reverse().slice(0, 30).join('<br>')
+        ? [...history].reverse().slice(0, 30).map(escapeHtml).join('<br>')
         : '<span style="color:var(--text-muted);font-size:12px">Chưa có lịch sử</span>';
 }
 renderHistory();
@@ -173,11 +183,19 @@ drawWheel(getPool(), 0);
 /* ===== SPIN ===== */
 function spin() {
     if (spinning) return;
+    if (type === 'number' && mode === 'range') {
+        const rawMin = parseInt($('min').value, 10);
+        const rawMax = parseInt($('max').value, 10);
+        const mn = Number.isNaN(rawMin) ? 1 : rawMin;
+        const mx = Number.isNaN(rawMax) ? 50 : rawMax;
+        if (mn > mx) { alert('Số bắt đầu không được lớn hơn số kết thúc!'); return; }
+    }
     const pool = getPool();
     if (!pool.length) { alert('Hết kết quả! Hãy reset lịch sử để quay lại.'); return; }
 
-    const count = Math.min(parseInt($('count').value) || 1, pool.length);
-    const duration = parseInt($('time').value) || 5000;
+    const rawCount = parseInt($('count').value, 10);
+    const count = Math.max(1, Math.min(Number.isNaN(rawCount) ? 1 : rawCount, pool.length));
+    const duration = parseInt($('time').value, 10) || 5000;
 
     // 1. Rig Mode check
     let rigTarget = null;
@@ -188,9 +206,9 @@ function spin() {
         if (idx !== -1) rigTarget = pool[idx];
     }
 
-    // 2. Chọn trước kết quả
+    // 2. Chọn trước kết quả (Fisher-Yates shuffle)
     const results = [];
-    const shuffled = [...pool].sort(() => Math.random() - .5);
+    const shuffled = shuffleArray(pool);
     
     if (rigTarget !== null) {
         const idx = shuffled.findIndex(x => String(x).trim() === String(rigTarget).trim());
@@ -253,7 +271,7 @@ function spin() {
 
         if (lastTickSlice !== -1 && lastTickSlice !== normalizedSlice) {
             playTick();
-            $('resultValues').innerHTML = `<span class="result-spinning">${displayItems[normalizedSlice]}</span>`;
+            $('resultValues').innerHTML = `<span class="result-spinning">${escapeHtml(displayItems[normalizedSlice])}</span>`;
         }
         lastTickSlice = normalizedSlice;
 
@@ -272,7 +290,7 @@ function spin() {
 function finalize(pool, results, finalRot) {
     /* Hiển thị kết quả thật */
     $('resultValues').innerHTML = results.map((r, i) =>
-        `<span class="result-value" style="animation-delay:${i * 80}ms">${r}</span>`
+        `<span class="result-value" style="animation-delay:${i * 80}ms">${escapeHtml(r)}</span>`
     ).join('');
 
     /* Ghi lịch sử */
@@ -376,7 +394,8 @@ $('exportBtn').onclick = exportHistory;
 
 // RIG: Ctrl+Alt+R
 document.addEventListener('keydown', e => {
-    if (e.ctrlKey && e.altKey && e.key === 'r') {
+    if (e.ctrlKey && e.altKey && e.key.toLowerCase() === 'r') {
+        e.preventDefault();
         $('rigPanel').classList.toggle('hidden');
     }
 });

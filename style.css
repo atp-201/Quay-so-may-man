@@ -8,6 +8,8 @@
     --accent:#4ade80;
     --accent2:#86efac;
     --accent-glow:rgba(74,222,128,.35);
+    --accent-soft:rgba(74,222,128,.12);
+    --accent-soft-hover:rgba(74,222,128,.22);
     --card:rgba(255,255,255,.06);
     --card-border:rgba(74,222,128,.18);
     --card-solid:#0f2e1c;
@@ -29,6 +31,8 @@
     --accent:#a78bfa;
     --accent2:#c4b5fd;
     --accent-glow:rgba(167,139,250,.35);
+    --accent-soft:rgba(167,139,250,.12);
+    --accent-soft-hover:rgba(167,139,250,.22);
     --card:rgba(255,255,255,.06);
     --card-border:rgba(167,139,250,.22);
     --card-solid:#160d3d;
@@ -45,6 +49,8 @@
     --accent:#facc15;
     --accent2:#fde68a;
     --accent-glow:rgba(250,204,21,.28);
+    --accent-soft:rgba(250,204,21,.12);
+    --accent-soft-hover:rgba(250,204,21,.22);
     --card:rgba(255,255,255,.04);
     --card-border:rgba(250,204,21,.18);
     --card-solid:#111;
@@ -212,7 +218,7 @@ body::before{
 .mode-btn.active{
     border-color:var(--accent);
     color:var(--accent);
-    background:rgba(74,222,128,.1);
+    background:var(--accent-soft);
 }
 
 /* ===== FORM GROUP ===== */
@@ -252,7 +258,7 @@ body::before{
     box-shadow:0 0 0 3px var(--accent-glow);
 }
 
-.group select option{background:#1a3d28;color:var(--text)}
+.group select option{background:var(--card-solid);color:var(--text)}
 
 /* ===== COUNT ROW ===== */
 .count-row{
@@ -328,14 +334,14 @@ body::before{
 .btn-danger:hover{background:rgba(244,63,94,.25)}
 
 .btn-export{
-    background:rgba(74,222,128,.1);
+    background:var(--accent-soft);
     color:var(--accent);
     border:1px solid var(--card-border);
     font-size:12px;
     padding:9px;
 }
 
-.btn-export:hover{background:rgba(74,222,128,.2)}
+.btn-export:hover{background:var(--accent-soft-hover)}
 
 .btn-row{
     display:grid;
@@ -421,7 +427,7 @@ body::before{
 /* ===== RIG ===== */
 .rig-panel{
     background:rgba(0,0,0,.4);
-    border:1px solid rgba(74,222,128,.12);
+    border:1px solid var(--card-border);
     border-radius:var(--radius-sm);
     padding:12px;
     margin-top:12px;
