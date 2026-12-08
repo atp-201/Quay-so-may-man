@@ -493,6 +493,27 @@ body::before{
     to{transform:translateY(105vh) rotate(360deg)}
 }
 
+/* ===== FOOTER ===== */
+.site-footer{
+    text-align:center;
+    padding:14px 16px 26px;
+    color:var(--text-muted);
+    font-size:13px;
+    border-top:1px solid var(--card-border);
+    max-width:960px;
+    margin:12px auto 0;
+}
+.site-footer .footer-link{
+    color:var(--accent);
+    text-decoration:none;
+    font-weight:600;
+    transition:opacity .2s, text-decoration-color .2s;
+}
+.site-footer .footer-link:hover{
+    text-decoration:underline;
+    opacity:.9;
+}
+
 /* ===== UTILS ===== */
 .hidden{display:none!important}
 

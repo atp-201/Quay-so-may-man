@@ -595,3 +595,8 @@ setTheme(localStorage.getItem('lm_theme') || 'green');
     window.addEventListener('resize', resize, { passive: true });
     start();
 })();
+
+(() => {
+    const yearEl = document.getElementById('footerYear');
+    if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+})();
